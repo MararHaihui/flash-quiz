@@ -581,7 +581,7 @@ function buildBgAnim() {
   }   
 
     container.appendChild(el);
-    rows.push({ el, offset: 0, speed: 0.8 + Math.random() * 1.5 });   
+    rows.push({ el, offset: 0, speed: 0.3 + Math.random() * 1.5 });   
   }
 
   function tick() {
