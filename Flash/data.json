@@ -44,7 +44,7 @@ window.DATA = [
   {"char":"ろ","reading":"ro","groups":["ra"],"comment":""},
   {"char":"わ","reading":"wa","groups":["wa"],"comment":""},
   {"char":"を","reading":"wo","groups":["wa"],"comment":""},
-  {"char":"ん","reading":"n","groups":["wa"],"comment":""}
+  {"char":"ん","reading":"n","groups":["wa"],"comment":""},
   { "char": "上", "reading": "zyou", "groups": ["kanji"], "comment": "Above" },
   { "char": "下", "reading": "ka", "groups": ["kanji"], "comment": "Below" },
   { "char": "大", "reading": "tai", "groups": ["kanji"], "comment": "Big" },
