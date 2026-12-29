@@ -473,7 +473,25 @@ body {
     padding: 20px;
   }
 
-  #bgAnim .bg-row { font-size: 16vh; }
-  #bgAnim .bg-row span { width: 120px; }
-  #bgAnim .bg-row span.blue {color: #1b6cd6; opacity: 0.85; }   
+  #bgAnim .bg-row {
+    position: absolute;
+    left: 0;
+    display: flex;
+    font-size: 22vh;
+  }
+  #bgAnim .bg-row span {
+    flex-shrink: 0;
+    width: 180px;
+    text-align: center;
+    color: rgba(0,0,0,0.06);
+  }
+  #bgAnim .bg-row span.blue {
+    color: rgba(74,144,217,0.15);
+  }
+  [data-theme="dark"] #bgAnim .bg-row span {
+    color: rgba(255,255,255,0.06);
+  }
+  [data-theme="dark"] #bgAnim .bg-row span.blue {
+    color: rgba(74,144,217,0.25);
+  }   
 }   
