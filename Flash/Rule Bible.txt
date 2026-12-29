@@ -1,0 +1,114 @@
+Quiz — BIBLE
+Files
+index.html — HTML structure only
+style.css — all CSS
+app.json — all JavaScript (loaded via <script src="app.json">)
+data.json — item list (loaded via <script src="data.json">)
+icon.png — site icon (favicon + top-left header icon)
+Color Palette
+White / Dark — background, cards (theme-dependent via CSS vars)
+Blue (#4a90d9) — active, primary buttons, focus
+Green (#4caf50) — correct, done
+Red (#f44336) — wrong, delete button
+Amber (#ff9800) — comment/hint box, quick add form border, + Add button
+Dark Navy (#0d2137) — selected cell background in dark mode
+Core Rules
+1. Selection Screen
+Items grouped into lists (groups field).
+Compact boxes (180px wide, side by side, flex wrap).
+Card layout (2 parts):
+Top: title (1.3rem, centered, max 20ch with ellipsis) + count + chevron (centered below title).
+Bottom (when expanded): character grid + "All" button side by side.
+Click a cell → toggles selection.
+Long-press (500ms) a cell → opens Edit modal.
+"Select All" toggles all items.
+If nothing selected, ALL items used.
+2. Quick Add / Edit Modal — 3-Layer
++ Add button (amber) opens modal for new item.
+Long-press a cell opens modal pre-filled for editing.
+Layer 1: website. Layer 2: overlay (blur). Layer 3: form (centered card, 420px wide).
+Fields: Character (single text input), Reading (tag input), List (dropdown + new), Comment.
+Tag input (Reading only): type value + Enter → tag chip. Click tag → remove.
+Save / Cancel / Delete (red, edit mode only).
+Saved to localStorage, merged on load.
+3. Save / Import Data
+Save Data exports as data.json (sets window.DATA).
+Import Data opens file picker, replaces all items. Rebuilds bg animation.
+4. Quiz Grid
+All selected items visible. Active = blue border + glow. Done = green + ✓.
+Click any non-done cell to jump.
+Cells: 2.4rem font, min-height 70px, word-break: break-all, flex column centered.
+5. Answering
+Type + Enter. Correct → green, next active. Wrong → red, "✗", same item again.
+Comment (amber box) shows on wrong, hides on correct or switch.
+6. Round Completion
+All items done → score screen.
+"New Round" reshuffles. "Change Selection" returns to menu.
+7. Score Formula
+n = 100 / total. Each item = n / (wrong + 1). Unanswered = 0. Sum = final. Display: X.XX%.
+8. Finish Quiz
+Button in quiz row: "Finish".
+If ALL items done → score screen directly.
+If some NOT done → confirm("You have X items left. Finish anyway?").
+Yes → score screen (incomplete items score 0).
+No → stays on quiz.
+9. Back (Selection)
+"Change Selection" on score screen returns to selection.
+10. New Quiz / New Round
+Input cleared, comment hidden, peeks reset.
+11. Theme Toggle
+🌙/☀️ top-right (48px). CSS vars. localStorage (quiz_theme). 0.3s transition.
+Dark mode selected cell: #0d2137.
+12. Title & Header
+<title>: Flash. No subtitle.
+Header: icon (56px) + h1 (2.5rem), left-aligned.
+13. Reading Peek
+First click on a cell → selects it (no peek).
+Second click on same cell → peek shows (readings joined by " / ").
+Third click → peek hides (toggle).
+Clicking a different cell → old peek hides, new cell just selects.
+Typing any character → current peek hides.
+Correct answer → peek hides.
+peekVisible object tracks state per cell. Reset on new round.
+14. Multi-value Readings
+char is a single string.
+readings is an array in data.
+Quiz shows char in the grid.
+Accepts any reading from readings[] as correct.
+Peek shows all readings joined by " / ".
+Backward compatible: if old reading (string) field exists, treated as single-element array.
+15. Tag Styling — Dark Mode
+Tags in dark mode: #0d2137 bg, #2a4a6a border, #a0c4e8 text.
+Hover: red border + red text on #2e1a1a bg.
+16. Background Animation
+#bgAnim — position: fixed, 120% viewport (top/left -10%), z-index: 2, pointer-events: none.
+transform: rotate(-3deg) translate(30px, -30px).
+7 rows, spaced 20% apart vertically.
+Each row: flex container of individual <span> chars (180px wide each, centered).
+Font size: 22vh, opacity: 0.06.
+JS-driven (requestAnimationFrame): each row shifts left at a random speed (0.3–1.0 px/frame).
+When offset ≥ char width: remove first span, append new random char span at end.
+Characters randomly selected from DATA per row, randomized on each page load.
+Rebuilt on import.
+17. Sizing (NEW)
+Everything scaled up from original:
+Title: 2.5rem, icon: 56px
+Select screen max-width: 960px
+Card width: 180px, title: 1.3rem
+Select cells: 1.6rem font, min-height 52px, word-break: break-all, flex column
+Quiz cells: 2.4rem font, min-height 70px, word-break: break-all, flex column
+Input: 1.5rem, modal: 420px wide
+Buttons: 1rem font, 12px 28px padding
+Score: 3.5rem
+BG animation: unchanged
+Data Format
+// data.json
+window.DATA = [
+  { "char": "上", "readings": ["jou", "ue"], "groups": ["kanji"], "comment": "Above" }
+];
+
+Field	Purpose
+char	Single character shown in grid
+readings	Array of accepted romaji answers
+groups	Array of list names
+comment	Hint / English meaning (shown on wrong answer)
