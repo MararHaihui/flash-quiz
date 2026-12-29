@@ -593,7 +593,7 @@ function buildBgAnim() {
         const last = document.createElement('span');
 	last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
 	if (Math.random() < 0.005) last.classList.add('blue');
-	srow.el.appendChild(last);   
+	row.el.appendChild(last);   
         row.el.removeChild(first);
       }
       row.el.style.transform = `translateX(${-row.offset}px)`;
