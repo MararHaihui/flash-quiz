@@ -475,5 +475,5 @@ body {
 
   #bgAnim .bg-row { font-size: 16vh; }
   #bgAnim .bg-row span { width: 120px; }
-  #bgAnim .bg-row span.blue {color: #4a90d9; }   
+  #bgAnim .bg-row span.blue {color: #4a90d9; opacity: 0.15; }   
 }   
