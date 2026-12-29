@@ -1,0 +1,603 @@
+// ─── Theme ───
+const saved = localStorage.getItem('quiz_theme') || 'light';
+document.documentElement.setAttribute('data-theme', saved);
+document.getElementById('themeToggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('quiz_theme', next);
+  document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️' : '🌙';
+});
+
+let DATA = [];
+let customItems = [];
+let selected = new Set();
+let quizList = [];
+let activeIdx = 0;
+let done = new Set();
+let wrongCount = {};
+let editingIndex = -1;
+let peekVisible = {};
+
+function getChars(item) {
+  return [item.char || (item.chars && item.chars[0]) || ''];
+}
+
+function getReadings(item) {
+  if (item.readings) return item.readings;
+  return [item.reading];
+}
+
+function hideAllPeeks() {
+  quizList.forEach((_, j) => {
+    const el = document.getElementById('peek-' + j);
+    if (el) el.textContent = '';
+    peekVisible[j] = false;
+  });
+}
+
+function load() {
+  if (!window.DATA) {
+    document.body.innerHTML = '<p style="text-align:center;margin-top:40px">data.json not found. Make sure it is in the same folder.</p>';
+    return;
+  }
+  DATA = [...window.DATA];
+  customItems = JSON.parse(localStorage.getItem('quiz_custom_items') || '[]');
+  DATA.push(...customItems);
+  buildSelect();
+  buildBgAnim();
+}
+
+function resetInput() {
+  const input = document.getElementById('answerInput');
+  input.value = '';
+  input.className = '';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = '';
+  document.getElementById('commentBox').style.display = 'none';
+}
+
+// ─── Modal ───
+function getGroupNames() {
+  const names = [];
+  DATA.forEach(item => {
+    (item.groups || []).forEach(g => { if (!names.includes(g)) names.push(g); });
+  });
+  if (DATA.some(k => !k.groups || k.groups.length === 0) && !names.includes('other')) names.push('other');
+  return names;
+}
+
+function populateGroupSelect() {
+  const sel = document.getElementById('qaGroup');
+  sel.innerHTML = '';
+  const names = getGroupNames();
+  names.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g;
+    opt.textContent = g;
+    sel.appendChild(opt);
+  });
+  const newOpt = document.createElement('option');
+  newOpt.value = '__new__';
+  newOpt.textContent = '+ New list…';
+  sel.appendChild(newOpt);
+}
+
+function renderTags(boxId, values) {
+  const box = document.getElementById(boxId);
+  box.innerHTML = '';
+  values.forEach((v, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = v;
+    tag.addEventListener('click', () => {
+      values.splice(i, 1);
+      renderTags(boxId, values);
+    });
+    box.appendChild(tag);
+  });
+}
+
+function addTag(inputId, boxId) {
+  const input = document.getElementById(inputId);
+  const val = input.value.trim();
+  if (!val) return;
+  const box = document.getElementById(boxId);
+  const existing = [...box.children].map(c => c.textContent);
+  if (existing.includes(val)) { input.value = ''; return; }
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  tag.textContent = val;
+  tag.addEventListener('click', () => { tag.remove(); });
+  box.appendChild(tag);
+  input.value = '';
+  input.focus();
+}
+
+document.getElementById('qaReading').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addTag('qaReading', 'qaReadingTags'); }
+});
+
+function openAddModal(editIdx) {
+  editingIndex = editIdx || -1;
+  populateGroupSelect();
+  const delBtn = document.getElementById('qaDeleteBtn');
+  const title = document.getElementById('qaTitle');
+
+  if (editIdx >= 0) {
+    const item = DATA[editIdx];
+    title.textContent = 'Edit';
+    renderTags('qaReadingTags', getReadings(item).slice());
+    document.getElementById('qaChar').value = getChars(item)[0];
+    document.getElementById('qaReading').value = '';
+    document.getElementById('qaComment').value = item.comment || '';
+    const sel = document.getElementById('qaGroup');
+    sel.value = (item.groups && item.groups[0]) || '';
+    delBtn.style.display = 'block';
+  } else {
+    title.textContent = 'Quick Add';
+    document.getElementById('qaReading').value = '';
+    document.getElementById('qaComment').value = '';
+    document.getElementById('qaChar').value = '';
+    renderTags('qaReadingTags', []);
+    delBtn.style.display = 'none';
+  }
+
+  document.getElementById('modalOverlay').style.display = 'block';
+  document.getElementById('quickAddForm').style.display = 'block';
+  document.getElementById('qaChar').focus();
+}
+
+function closeAddModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+  document.getElementById('quickAddForm').style.display = 'none';
+  editingIndex = -1;
+}
+
+document.getElementById('quickAddBtn').addEventListener('click', () => openAddModal(-1));
+document.getElementById('modalOverlay').addEventListener('click', closeAddModal);
+document.getElementById('qaCancelBtn').addEventListener('click', closeAddModal);
+
+document.getElementById('qaSaveBtn').addEventListener('click', () => {
+  const char = document.getElementById('qaChar').value.trim();
+
+  const readings = [...document.getElementById('qaReadingTags').children].map(c => c.textContent);
+  const readingInput = document.getElementById('qaReading').value.trim();
+  if (readingInput) readings.push(readingInput);
+
+  if (!char || readings.length === 0) { alert('Add a Character and at least one Reading.'); return; }
+
+  const groupVal = document.getElementById('qaGroup').value;
+  const comment = document.getElementById('qaComment').value.trim();
+
+  let groups = [];
+  if (groupVal === '__new__') {
+    const name = prompt('New list name:');
+    if (name) groups = [name.trim()];
+  } else if (groupVal) {
+    groups = [groupVal];
+  }
+
+  const item = { char, readings, groups, comment: comment || '' };
+
+  if (editingIndex >= 0) {
+    DATA[editingIndex] = item;
+    const ciIdx = customItems.findIndex(ci => ci === DATA[editingIndex]);
+    if (ciIdx >= 0) customItems[ciIdx] = item;
+    else {
+      const origIdx = editingIndex - customItems.length;
+      if (origIdx >= 0 && origIdx < customItems.length) {
+        customItems[origIdx] = item;
+      }
+    }
+    localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+  } else {
+    customItems.push(item);
+    localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+    DATA.push(item);
+  }
+
+  closeAddModal();
+  buildSelect();
+});
+
+document.getElementById('qaDeleteBtn').addEventListener('click', () => {
+  if (editingIndex < 0) return;
+  const item = DATA[editingIndex];
+  if (!confirm(`Delete "${getChars(item)[0]}"?`)) return;
+
+  DATA.splice(editingIndex, 1);
+  const ciIdx = customItems.indexOf(item);
+  if (ciIdx >= 0) customItems.splice(ciIdx, 1);
+  localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+
+  closeAddModal();
+  buildSelect();
+});
+
+// ─── Save / Import ───
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const data = 'window.DATA = ' + JSON.stringify(DATA, null, 2) + ';';
+  const blob = new Blob([data], { type: 'application/javascript' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'data.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFileInput').click();
+});
+
+document.getElementById('importFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const text = ev.target.result;
+    try {
+      let parsed;
+      if (text.includes('window.DATA')) {
+        const fn = new Function(text + '; return window.DATA;');
+        parsed = fn();
+      } else {
+        parsed = JSON.parse(text);
+      }
+      if (!Array.isArray(parsed)) throw new Error('Not an array');
+      DATA = parsed;
+      customItems = [];
+      localStorage.setItem('quiz_custom_items', '[]');
+      buildSelect();
+      buildBgAnim();
+      alert('Imported ' + parsed.length + ' items.');
+    } catch (err) {
+      alert('Failed to import: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ─── Selection Screen ───
+function buildSelect() {
+  const container = document.getElementById('listSections');
+  container.innerHTML = '';
+  selected.clear();
+
+  const groupNames = getGroupNames();
+
+  groupNames.forEach(gName => {
+    const indices = getGroupIndices(gName);
+    const box = document.createElement('div');
+    box.className = 'list-box';
+    box.id = 'box-' + gName;
+
+    const header = document.createElement('div');
+    header.className = 'list-box-header';
+    header.innerHTML = `
+      <span class="list-name">${gName}</span>
+      <div class="header-bottom">
+        <span class="list-count">${indices.length} items</span>
+        <span class="chevron">▼</span>
+      </div>
+    `;
+    header.addEventListener('click', () => {
+      box.classList.toggle('open');
+    });
+    box.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'list-box-body';
+    const bodyRow = document.createElement('div');
+    bodyRow.className = 'body-row';
+
+    const grid = document.createElement('div');
+    grid.className = 'select-grid';
+
+    indices.forEach(i => {
+      const cell = document.createElement('div');
+      cell.className = 'select-cell';
+      cell.id = 'sel-' + i;
+      cell.innerHTML = `${getChars(DATA[i])[0]}<div class="cell-reading">${getReadings(DATA[i]).join(' / ')}</div>`;
+
+      let pressTimer = null;
+      let isLongPress = false;
+
+      cell.addEventListener('mousedown', () => {
+        isLongPress = false;
+        pressTimer = setTimeout(() => { isLongPress = true; openAddModal(i); }, 500);
+      });
+      cell.addEventListener('mouseup', () => { clearTimeout(pressTimer); });
+      cell.addEventListener('mouseleave', () => { clearTimeout(pressTimer); });
+      cell.addEventListener('click', () => {
+        if (isLongPress) { isLongPress = false; return; }
+        if (selected.has(i)) selected.delete(i);
+        else selected.add(i);
+        updateSelectVisuals();
+      });
+      cell.addEventListener('touchstart', () => {
+        isLongPress = false;
+        pressTimer = setTimeout(() => { isLongPress = true; openAddModal(i); }, 500);
+      });
+      cell.addEventListener('touchend', () => { clearTimeout(pressTimer); });
+      cell.addEventListener('touchcancel', () => { clearTimeout(pressTimer); });
+
+      grid.appendChild(cell);
+    });
+
+    const allBtn = document.createElement('button');
+    allBtn.className = 'all-btn';
+    allBtn.id = 'all-' + gName;
+    allBtn.textContent = 'All';
+    allBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const allOn = indices.every(i => selected.has(i));
+      indices.forEach(i => {
+        if (allOn) selected.delete(i);
+        else selected.add(i);
+      });
+      updateSelectVisuals();
+    });
+
+    bodyRow.appendChild(grid);
+    bodyRow.appendChild(allBtn);
+    body.appendChild(bodyRow);
+    box.appendChild(body);
+    container.appendChild(box);
+  });
+}
+
+function getGroupIndices(gName) {
+  const result = [];
+  DATA.forEach((item, i) => {
+    if (gName === 'other') {
+      if (!item.groups || item.groups.length === 0) result.push(i);
+    } else {
+      if (item.groups && item.groups.includes(gName)) result.push(i);
+    }
+  });
+  return result;
+}
+
+function updateSelectVisuals() {
+  DATA.forEach((_, i) => {
+    const cell = document.getElementById('sel-' + i);
+    if (cell) cell.classList.toggle('on', selected.has(i));
+  });
+  const groupNames = getGroupNames();
+  groupNames.forEach(gName => {
+    const btn = document.getElementById('all-' + gName);
+    if (!btn) return;
+    const indices = getGroupIndices(gName);
+    const allOn = indices.length > 0 && indices.every(i => selected.has(i));
+    btn.classList.toggle('all-on', allOn);
+    btn.textContent = allOn ? '✓' : 'All';
+  });
+}
+
+document.getElementById('selectAllBtn').addEventListener('click', () => {
+  const allOn = selected.size === DATA.length;
+  selected.clear();
+  if (!allOn) DATA.forEach((_, i) => selected.add(i));
+  updateSelectVisuals();
+});
+
+// ─── Start ───
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (selected.size === 0) DATA.forEach((_, i) => selected.add(i));
+  quizList = [...selected].sort(() => Math.random() - 0.5);
+  activeIdx = 0;
+  done.clear();
+  wrongCount = {};
+  peekVisible = {};
+  resetInput();
+  showScreen('quiz');
+  buildGrid();
+  highlight();
+  updateStatus();
+  document.getElementById('answerInput').focus();
+});
+
+// ─── Quiz Grid ───
+function buildGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  quizList.forEach((dataIdx, i) => {
+    const item = DATA[dataIdx];
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.id = 'cell-' + i;
+    cell.innerHTML = `<div class="cell-char">${getChars(item)[0]}</div><div class="cell-peek" id="peek-${i}"></div>`;
+    cell.addEventListener('click', () => {
+      if (done.has(i)) return;
+
+      if (activeIdx !== i) {
+        hideAllPeeks();
+        activeIdx = i;
+        highlight();
+        updateStatus();
+        const input = document.getElementById('answerInput');
+        input.value = '';
+        input.className = '';
+        document.getElementById('feedback').textContent = '';
+        document.getElementById('feedback').className = '';
+        document.getElementById('commentBox').style.display = 'none';
+        input.focus();
+      } else {
+        if (peekVisible[i]) {
+          document.getElementById('peek-' + i).textContent = '';
+          peekVisible[i] = false;
+        } else {
+          document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
+          peekVisible[i] = true;
+        }
+      }
+    });
+    grid.appendChild(cell);
+  });
+}
+
+function highlight() {
+  quizList.forEach((_, i) => {
+    const cell = document.getElementById('cell-' + i);
+    cell.classList.remove('active');
+    if (!done.has(i) && i === activeIdx) cell.classList.add('active');
+  });
+}
+
+function updateStatus() {
+  document.getElementById('statusLabel').textContent =
+    `${done.size}/${quizList.length} done`;
+}
+
+// ─── Answer ───
+document.getElementById('answerInput').addEventListener('keydown', e => {
+  if (e.key.length === 1 && peekVisible[activeIdx]) {
+    document.getElementById('peek-' + activeIdx).textContent = '';
+    peekVisible[activeIdx] = false;
+  }
+  if (e.key !== 'Enter') return;
+
+  const input = document.getElementById('answerInput');
+  const fb = document.getElementById('feedback');
+  const commentBox = document.getElementById('commentBox');
+  const item = DATA[quizList[activeIdx]];
+  const val = input.value.trim().toLowerCase();
+  const accepted = getReadings(item).map(r => r.toLowerCase());
+
+  if (accepted.includes(val)) {
+    input.className = 'correct';
+    fb.textContent = '';
+    fb.className = '';
+    commentBox.style.display = 'none';
+    if (peekVisible[activeIdx]) {
+      document.getElementById('peek-' + activeIdx).textContent = '';
+      peekVisible[activeIdx] = false;
+    }
+    document.getElementById('cell-' + activeIdx).classList.remove('active');
+    document.getElementById('cell-' + activeIdx).classList.add('done');
+    done.add(activeIdx);
+
+    if (done.size >= quizList.length) {
+      setTimeout(showScore, 400);
+    } else {
+      let next = (activeIdx + 1) % quizList.length;
+      while (done.has(next)) next = (next + 1) % quizList.length;
+      setTimeout(() => {
+        activeIdx = next;
+        input.value = '';
+        input.className = '';
+        highlight();
+        updateStatus();
+        input.focus();
+      }, 200);
+    }
+  } else {
+    wrongCount[activeIdx] = (wrongCount[activeIdx] || 0) + 1;
+    input.className = 'wrong';
+    fb.textContent = '✗';
+    fb.className = 'bad';
+    input.value = '';
+    if (item.comment) {
+      commentBox.textContent = item.comment;
+      commentBox.style.display = 'block';
+    }
+    input.focus();
+  }
+});
+
+// ─── Score ───
+function showScore() {
+  showScreen('score');
+  const total = quizList.length;
+  const n = 100 / total;
+  let score = 0;
+
+  quizList.forEach((_, i) => {
+    if (!done.has(i)) return;
+    const w = wrongCount[i] || 0;
+    score += n / (w + 1);
+  });
+
+  document.getElementById('scoreBig').textContent = score.toFixed(2) + '%';
+  document.getElementById('scoreDetail').textContent = `${done.size}/${total} items`;
+}
+
+document.getElementById('newRoundBtn').addEventListener('click', () => {
+  quizList.sort(() => Math.random() - 0.5);
+  activeIdx = 0;
+  done.clear();
+  wrongCount = {};
+  peekVisible = {};
+  resetInput();
+  showScreen('quiz');
+  buildGrid();
+  highlight();
+  updateStatus();
+  document.getElementById('answerInput').focus();
+});
+
+document.getElementById('backSelectBtn').addEventListener('click', () => { resetInput(); showScreen('select'); });
+
+document.getElementById('finishBtn').addEventListener('click', () => {
+  const remaining = quizList.length - done.size;
+  if (remaining > 0) {
+    if (!confirm(`You have ${remaining} item${remaining > 1 ? 's' : ''} left. Finish anyway?`)) return;
+  }
+  showScore();
+});
+
+function showScreen(name) {
+  const map = { select: 'selectScreen', quiz: 'quizScreen', score: 'scoreScreen' };
+  Object.values(map).forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById(map[name]).style.display = 'block';
+}
+
+// ─── Background Animation ───
+function buildBgAnim() {
+  const container = document.getElementById('bgAnim');
+  container.innerHTML = '';
+  const charPool = DATA.map(item => getChars(item)[0]).join('').split('');
+
+  const CHAR_W = 180;
+  const vw = window.innerWidth;
+  const count = Math.ceil(vw / CHAR_W) + 2;
+
+  const rows = [];
+
+  for (let r = 0; r < 7; r++) {
+    const el = document.createElement('div');
+    el.className = 'bg-row';
+    el.style.top = (r * 20) + '%';
+
+    for (let c = 0; c < count; c++) {
+      const span = document.createElement('span');
+      span.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+      el.appendChild(span);
+    }
+    container.appendChild(el);
+    rows.push({ el, offset: 0, speed: 0.3 + Math.random() * 0.7 });
+  }
+
+  function tick() {
+    rows.forEach(row => {
+      row.offset += row.speed;
+      if (row.offset >= CHAR_W) {
+        row.offset -= CHAR_W;
+        const first = row.el.firstChild;
+        const last = document.createElement('span');
+        last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+        row.el.removeChild(first);
+        row.el.appendChild(last);
+      }
+      row.el.style.transform = `translateX(${-row.offset}px)`;
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+load();   
