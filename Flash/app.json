@@ -573,11 +573,13 @@ function buildBgAnim() {
     el.className = 'bg-row';
     el.style.top = (r * 20) + '%';
 
-    for (let c = 0; c < count; c++) {
-      const span = document.createElement('span');
-      span.textContent = charPool[Math.floor(Math.random() * charPool.length)];
-      el.appendChild(span);
-    }
+  for (let c = 0; c < count; c++) {
+    const span = document.createElement('span');
+    span.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+    if (Math.random() < 0.005) span.classList.add('blue');
+    el.appendChild(span);
+  }   
+}
     container.appendChild(el);
     rows.push({ el, offset: 0, speed: 0.3 + Math.random() * 0.7 });
   }
@@ -589,9 +591,10 @@ function buildBgAnim() {
         row.offset -= CHAR_W;
         const first = row.el.firstChild;
         const last = document.createElement('span');
-        last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+	last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+	if (Math.random() < 0.005) last.classList.add('blue');
+	srow.el.appendChild(last);   
         row.el.removeChild(first);
-        row.el.appendChild(last);
       }
       row.el.style.transform = `translateX(${-row.offset}px)`;
     });
