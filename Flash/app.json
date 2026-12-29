@@ -579,7 +579,7 @@ function buildBgAnim() {
     if (Math.random() < 0.005) span.classList.add('blue');
     el.appendChild(span);
   }   
-}
+
     container.appendChild(el);
     rows.push({ el, offset: 0, speed: 0.3 + Math.random() * 0.7 });
   }
