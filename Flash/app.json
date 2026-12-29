@@ -592,7 +592,7 @@ function buildBgAnim() {
         const first = row.el.firstChild;
         const last = document.createElement('span');
 		last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
-		if (Math.random() < 0.005) last.classList.add('blue');
+		if (Math.random() < 0.5) last.classList.add('blue');
 		row.el.appendChild(last);   
         row.el.removeChild(first);
       }
