@@ -581,7 +581,7 @@ function buildBgAnim() {
   }   
 
     container.appendChild(el);
-    rows.push({ el, offset: 0, speed: 0.3 + Math.random() * 0.7 });
+    rows.push({ el, offset: 0, speed: 0.8 + Math.random() * 1.5 });   
   }
 
   function tick() {
@@ -591,9 +591,9 @@ function buildBgAnim() {
         row.offset -= CHAR_W;
         const first = row.el.firstChild;
         const last = document.createElement('span');
-	last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
-	if (Math.random() < 0.005) last.classList.add('blue');
-	row.el.appendChild(last);   
+		last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+		if (Math.random() < 0.005) last.classList.add('blue');
+		row.el.appendChild(last);   
         row.el.removeChild(first);
       }
       row.el.style.transform = `translateX(${-row.offset}px)`;
