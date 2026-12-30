@@ -545,7 +545,6 @@ document.getElementById('newRoundBtn').addEventListener('click', () => {
 });
 
 document.getElementById('backSelectBtn').addEventListener('click', () => { showScreen('select'); });
-document.getElementById('backBtn').addEventListener('click', () => { showScreen('select'); });
 
 document.getElementById('finishBtn').addEventListener('click', () => {
   const remaining = quizList.length - done.size;
