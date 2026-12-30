@@ -499,4 +499,6 @@ body {
   #quickAddForm { width: 95vw; padding: 20px; }
   #bgAnim .bg-row { font-size: 16vh; }
   #bgAnim .bg-row span { width: 120px; }
+  #menuBtn { width: 40px; height: 40px; font-size: 1.2rem; top: 10px; right: 10px; }
+  #sidePanel { width: 240px; padding: 60px 16px 16px; }   
 }   
