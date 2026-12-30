@@ -9,21 +9,31 @@
 </head>
 <body>
 <div id="bgAnim"></div>
+<div id="panelOverlay"></div>
+<div id="sidePanel">
+  <div class="panel-title">Menu</div>
+  <div class="theme-row">
+    <span>Theme</span>
+    <button class="theme-toggle-inline" id="panelThemeBtn">Dark</button>
+  </div>
+  <div class="panel-divider"></div>
+  <button class="btn btn-amber" id="quickAddBtn">+ Add Character</button>
+  <div class="panel-divider"></div>
+  <button class="btn btn-secondary" id="downloadBtn">Save Data</button>
+  <button class="btn btn-secondary" id="importBtn">Import Data</button>
+</div>   
 <div class="header">
   <img src="icon.png" alt="Flash" class="site-icon">
   <h1>Flash</h1>
 </div>
 
-<button id="themeToggle" title="Toggle theme">🌙</button>
+<button id="menuBtn" title="Menu">☰</button>   
 
 <div id="selectScreen">
   <h2>Choose what to practice:</h2>
   <div id="listSections"></div>
   <div class="btn-row">
-    <button class="btn btn-amber" id="quickAddBtn">+ Add</button>
     <button class="btn btn-secondary" id="selectAllBtn">Select All</button>
-    <button class="btn btn-secondary" id="downloadBtn">Save Data</button>
-    <button class="btn btn-secondary" id="importBtn">Import Data</button>
     <button class="btn btn-primary" id="startBtn">Start Quiz</button>
   </div>
   <input type="file" id="importFileInput" accept=".json,.js">
