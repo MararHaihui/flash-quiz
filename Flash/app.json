@@ -42,11 +42,6 @@ function load() {
   buildBgAnim();
 }
 
-function resetInput() {
-  document.getElementById('feedback').textContent = '';
-  document.getElementById('feedback').className = '';
-}
-
 // ─── Modal ───
 function getGroupNames() {
   const names = [];
@@ -380,7 +375,6 @@ document.getElementById('startBtn').addEventListener('click', () => {
   done.clear();
   wrongCount = {};
   peekVisible = {};
-  resetInput();
   showScreen('quiz');
   buildGrid();
   highlight();
@@ -543,7 +537,6 @@ document.getElementById('newRoundBtn').addEventListener('click', () => {
   done.clear();
   wrongCount = {};
   peekVisible = {};
-  resetInput();
   showScreen('quiz');
   buildGrid();
   highlight();
@@ -551,7 +544,8 @@ document.getElementById('newRoundBtn').addEventListener('click', () => {
   focusFirstInput();
 });
 
-document.getElementById('backSelectBtn').addEventListener('click', () => { resetInput(); showScreen('select'); });
+document.getElementById('backSelectBtn').addEventListener('click', () => { showScreen('select'); });
+document.getElementById('backBtn').addEventListener('click', () => { showScreen('select'); });
 
 document.getElementById('finishBtn').addEventListener('click', () => {
   const remaining = quizList.length - done.size;
