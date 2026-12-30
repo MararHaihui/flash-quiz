@@ -30,14 +30,6 @@ function getReadings(item) {
   return [item.reading];
 }
 
-function hideAllPeeks() {
-  quizList.forEach((_, j) => {
-    const el = document.getElementById('peek-' + j);
-    if (el) el.textContent = '';
-    peekVisible[j] = false;
-  });
-}
-
 function load() {
   if (!window.DATA) {
     document.body.innerHTML = '<p style="text-align:center;margin-top:40px">data.json not found. Make sure it is in the same folder.</p>';
@@ -51,12 +43,8 @@ function load() {
 }
 
 function resetInput() {
-  const input = document.getElementById('answerInput');
-  input.value = '';
-  input.className = '';
   document.getElementById('feedback').textContent = '';
   document.getElementById('feedback').className = '';
-  document.getElementById('commentBox').style.display = 'none';
 }
 
 // ─── Modal ───
@@ -162,7 +150,6 @@ document.getElementById('qaCancelBtn').addEventListener('click', closeAddModal);
 
 document.getElementById('qaSaveBtn').addEventListener('click', () => {
   const char = document.getElementById('qaChar').value.trim();
-
   const readings = [...document.getElementById('qaReadingTags').children].map(c => c.textContent);
   const readingInput = document.getElementById('qaReading').value.trim();
   if (readingInput) readings.push(readingInput);
@@ -398,8 +385,27 @@ document.getElementById('startBtn').addEventListener('click', () => {
   buildGrid();
   highlight();
   updateStatus();
-  document.getElementById('answerInput').focus();
+  focusFirstInput();
 });
+
+function focusFirstInput() {
+  for (let i = 0; i < quizList.length; i++) {
+    if (!done.has(i)) {
+      const inp = document.getElementById('qinput-' + i);
+      if (inp && !inp.disabled) { inp.focus(); return; }
+    }
+  }
+}
+
+function focusNextInput(fromIdx) {
+  for (let d = 1; d <= quizList.length; d++) {
+    const next = (fromIdx + d) % quizList.length;
+    if (!done.has(next)) {
+      const inp = document.getElementById('qinput-' + next);
+      if (inp && !inp.disabled) { inp.focus(); return; }
+    }
+  }
+}
 
 // ─── Quiz Grid ───
 function buildGrid() {
@@ -410,32 +416,93 @@ function buildGrid() {
     const cell = document.createElement('div');
     cell.className = 'cell';
     cell.id = 'cell-' + i;
-    cell.innerHTML = `<div class="cell-char">${getChars(item)[0]}</div><div class="cell-peek" id="peek-${i}"></div>`;
-    cell.addEventListener('click', () => {
+    cell.innerHTML = `
+      <div class="cell-char">${getChars(item)[0]}</div>
+      <div class="cell-peek" id="peek-${i}"></div>
+      <input type="text" class="cell-input" id="qinput-${i}" placeholder="…" autocomplete="off">
+      <div class="cell-comment" id="qcomment-${i}"></div>
+    `;
+
+    const input = cell.querySelector('.cell-input');
+
+    input.addEventListener('click', () => {
+      if (done.has(i)) return;
+      activeIdx = i;
+      // Hide other peeks
+      quizList.forEach((_, j) => {
+        if (j !== i) {
+          const p = document.getElementById('peek-' + j);
+          if (p) p.textContent = '';
+          peekVisible[j] = false;
+        }
+      });
+      highlight();
+      updateStatus();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      // Hide peek on first typed char
+      if (e.key.length === 1 && peekVisible[i]) {
+        document.getElementById('peek-' + i).textContent = '';
+        peekVisible[i] = false;
+      }
+
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        focusNextInput(i);
+        return;
+      }
+
+      if (e.key !== 'Enter') return;
       if (done.has(i)) return;
 
-      if (activeIdx !== i) {
-        hideAllPeeks();
-        activeIdx = i;
-        highlight();
-        updateStatus();
-        const input = document.getElementById('answerInput');
-        input.value = '';
-        input.className = '';
-        document.getElementById('feedback').textContent = '';
-        document.getElementById('feedback').className = '';
-        document.getElementById('commentBox').style.display = 'none';
-        input.focus();
-      } else {
+      const val = input.value.trim().toLowerCase();
+      if (!val) return;
+
+      const accepted = getReadings(item).map(r => r.toLowerCase());
+      const commentEl = document.getElementById('qcomment-' + i);
+
+      if (accepted.includes(val)) {
+        input.className = 'cell-input correct';
+        input.disabled = true;
+        commentEl.textContent = '';
         if (peekVisible[i]) {
           document.getElementById('peek-' + i).textContent = '';
           peekVisible[i] = false;
-        } else {
-          document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
-          peekVisible[i] = true;
         }
+        document.getElementById('cell-' + i).classList.remove('active');
+        document.getElementById('cell-' + i).classList.add('done');
+        done.add(i);
+        updateStatus();
+
+        if (done.size >= quizList.length) {
+          setTimeout(showScore, 400);
+        } else {
+          focusNextInput(i);
+        }
+      } else {
+        wrongCount[i] = (wrongCount[i] || 0) + 1;
+        input.className = 'cell-input wrong';
+        input.value = '';
+        if (item.comment) {
+          commentEl.textContent = item.comment;
+        }
+        input.focus();
       }
     });
+
+    // Double-click to peek
+    cell.querySelector('.cell-char').addEventListener('dblclick', () => {
+      if (done.has(i)) return;
+      if (peekVisible[i]) {
+        document.getElementById('peek-' + i).textContent = '';
+        peekVisible[i] = false;
+      } else {
+        document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
+        peekVisible[i] = true;
+      }
+    });
+
     grid.appendChild(cell);
   });
 }
@@ -452,62 +519,6 @@ function updateStatus() {
   document.getElementById('statusLabel').textContent =
     `${done.size}/${quizList.length} done`;
 }
-
-// ─── Answer ───
-document.getElementById('answerInput').addEventListener('keydown', e => {
-  if (e.key.length === 1 && peekVisible[activeIdx]) {
-    document.getElementById('peek-' + activeIdx).textContent = '';
-    peekVisible[activeIdx] = false;
-  }
-  if (e.key !== 'Enter') return;
-
-  const input = document.getElementById('answerInput');
-  const fb = document.getElementById('feedback');
-  const commentBox = document.getElementById('commentBox');
-  const item = DATA[quizList[activeIdx]];
-  const val = input.value.trim().toLowerCase();
-  const accepted = getReadings(item).map(r => r.toLowerCase());
-
-  if (accepted.includes(val)) {
-    input.className = 'correct';
-    fb.textContent = '';
-    fb.className = '';
-    commentBox.style.display = 'none';
-    if (peekVisible[activeIdx]) {
-      document.getElementById('peek-' + activeIdx).textContent = '';
-      peekVisible[activeIdx] = false;
-    }
-    document.getElementById('cell-' + activeIdx).classList.remove('active');
-    document.getElementById('cell-' + activeIdx).classList.add('done');
-    done.add(activeIdx);
-
-    if (done.size >= quizList.length) {
-      setTimeout(showScore, 400);
-    } else {
-      let next = (activeIdx + 1) % quizList.length;
-      while (done.has(next)) next = (next + 1) % quizList.length;
-      setTimeout(() => {
-        activeIdx = next;
-        input.value = '';
-        input.className = '';
-        highlight();
-        updateStatus();
-        input.focus();
-      }, 200);
-    }
-  } else {
-    wrongCount[activeIdx] = (wrongCount[activeIdx] || 0) + 1;
-    input.className = 'wrong';
-    fb.textContent = '✗';
-    fb.className = 'bad';
-    input.value = '';
-    if (item.comment) {
-      commentBox.textContent = item.comment;
-      commentBox.style.display = 'block';
-    }
-    input.focus();
-  }
-});
 
 // ─── Score ───
 function showScore() {
@@ -537,7 +548,7 @@ document.getElementById('newRoundBtn').addEventListener('click', () => {
   buildGrid();
   highlight();
   updateStatus();
-  document.getElementById('answerInput').focus();
+  focusFirstInput();
 });
 
 document.getElementById('backSelectBtn').addEventListener('click', () => { resetInput(); showScreen('select'); });
@@ -573,15 +584,16 @@ function buildBgAnim() {
     el.className = 'bg-row';
     el.style.top = (r * 20) + '%';
 
-  for (let c = 0; c < count; c++) {
-    const span = document.createElement('span');
-    span.textContent = charPool[Math.floor(Math.random() * charPool.length)];
-    if (Math.random() < 0.005) span.classList.add('blue');
-    el.appendChild(span);
-  }   
-
+    const spans = [];
+    for (let c = 0; c < count; c++) {
+      const span = document.createElement('span');
+      span.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+      if (Math.random() < 0.05) span.classList.add('blue');
+      el.appendChild(span);
+      spans.push(span);
+    }
     container.appendChild(el);
-    rows.push({ el, offset: 0, speed: 0.5 + Math.random() * 1.1 });   
+    rows.push({ el, spans, offset: 0, speed: 0.8 + Math.random() * 1.5 });
   }
 
   function tick() {
@@ -589,12 +601,15 @@ function buildBgAnim() {
       row.offset += row.speed;
       if (row.offset >= CHAR_W) {
         row.offset -= CHAR_W;
-        const first = row.el.firstChild;
-        const last = document.createElement('span');
-		last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
-		if (Math.random() < 0.5) last.classList.add('blue');
-		row.el.appendChild(last);   
-        row.el.removeChild(first);
+        // Shift textContent left, no DOM manipulation
+        for (let i = 0; i < row.spans.length - 1; i++) {
+          row.spans[i].textContent = row.spans[i + 1].textContent;
+          row.spans[i].classList.toggle('blue', row.spans[i + 1].classList.contains('blue'));
+        }
+        // Last span gets new random char
+        const last = row.spans[row.spans.length - 1];
+        last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
+        last.classList.toggle('blue', Math.random() < 0.05);
       }
       row.el.style.transform = `translateX(${-row.offset}px)`;
     });
