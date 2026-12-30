@@ -1,15 +1,33 @@
 // ─── Theme ───
 const saved = localStorage.getItem('quiz_theme') || 'light';
 document.documentElement.setAttribute('data-theme', saved);
-document.getElementById('themeToggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+document.getElementById('panelThemeBtn').textContent = saved === 'dark' ? 'Light' : 'Dark';
 
-document.getElementById('themeToggle').addEventListener('click', () => {
+function toggleTheme() {
   const current = document.documentElement.getAttribute('data-theme');
   const next = current === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem('quiz_theme', next);
-  document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️' : '🌙';
+  document.getElementById('panelThemeBtn').textContent = next === 'dark' ? 'Light' : 'Dark';
+}
+
+document.getElementById('panelThemeBtn').addEventListener('click', toggleTheme);
+
+// ─── Side Panel ───
+function openPanel() {
+  document.getElementById('panelOverlay').style.display = 'block';
+  document.getElementById('sidePanel').classList.add('open');
+}
+function closePanel() {
+  document.getElementById('panelOverlay').style.display = 'none';
+  document.getElementById('sidePanel').classList.remove('open');
+}
+document.getElementById('menuBtn').addEventListener('click', () => {
+  const panel = document.getElementById('sidePanel');
+  if (panel.classList.contains('open')) closePanel();
+  else openPanel();
 });
+document.getElementById('panelOverlay').addEventListener('click', closePanel);   
 
 let DATA = [];
 let customItems = [];
