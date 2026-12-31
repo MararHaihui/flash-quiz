@@ -167,7 +167,6 @@ body {
 #sidePanel .theme-row .theme-toggle-inline:hover {
   border-color: var(--accent);
 }   
-#themeToggle:hover { border-color: var(--accent); }
 
 #selectScreen { width: 100%; max-width: 960px; }
 #selectScreen h2 { font-size: 1.3rem; margin-bottom: 20px; color: var(--text-muted); }
