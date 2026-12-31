@@ -4,30 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Flash</title>
-<link rel="icon" type="image/png" href="icon.png">   
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="bgAnim"></div>
 <div id="panelOverlay"></div>
 <div id="sidePanel">
+  <button id="panelCloseBtn" title="Close">☰</button>
   <div class="panel-title">Menu</div>
   <div class="theme-row">
     <span>Theme</span>
     <button class="theme-toggle-inline" id="panelThemeBtn">Dark</button>
   </div>
   <div class="panel-divider"></div>
-  <button class="btn btn-amber" id="quickAddBtn">+ Add Character</button>
+  <button class="btn btn-lightblue" id="createCardBtn">+ Create New Card</button>
+  <button class="btn btn-secondary" id="createGroupBtn">+ Create a Group</button>
+  <button class="btn btn-secondary" id="deleteCardBtn">− Delete a Card</button>
+  <button class="btn btn-secondary" id="deleteGroupBtn">− Delete a Group</button>
   <div class="panel-divider"></div>
   <button class="btn btn-secondary" id="downloadBtn">Save Data</button>
   <button class="btn btn-secondary" id="importBtn">Import Data</button>
-</div>   
-<div class="header">
+</div>
+<div class="header" id="siteHeader">
   <img src="icon.png" alt="Flash" class="site-icon">
-  <h1>Flash</h1>
+  <h1 id="siteTitle">Flash</h1>
 </div>
 
-<button id="menuBtn" title="Menu">☰</button>    
+<button id="menuBtn" title="Menu">☰</button>
 
 <div id="selectScreen">
   <h2>Choose what to practice:</h2>
@@ -45,7 +49,7 @@
     <button class="btn btn-primary" id="finishBtn">Finish</button>
   </div>
   <div id="statusLabel"></div>
-</div>   
+</div>
 
 <div id="scoreScreen" style="display:none">
   <h2>Round Complete!</h2>
@@ -62,15 +66,15 @@
 <div id="quickAddForm">
   <h3 id="qaTitle">Quick Add</h3>
   <div class="form-row">
-  <div>
-    <label>Character</label>
-    <input type="text" id="qaChar" placeholder="上">
-  </div>
-   <div>
-    <label>Reading</label>
-    <input type="text" id="qaReading" placeholder="jou">
-    <div class="tag-box" id="qaReadingTags"></div>
-   </div>
+    <div>
+      <label>Character</label>
+      <input type="text" id="qaChar" placeholder="上">
+    </div>
+    <div>
+      <label>Reading</label>
+      <input type="text" id="qaReading" placeholder="jou">
+      <div class="tag-box" id="qaReadingTags"></div>
+    </div>
   </div>
   <label>List</label>
   <select id="qaGroup"></select>
