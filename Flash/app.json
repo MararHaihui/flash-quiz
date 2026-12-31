@@ -499,6 +499,7 @@ function buildGrid() {
         wrongCount[i] = (wrongCount[i] || 0) + 1;
         input.className = 'cell-input wrong';
         input.value = '';
+        setTimeout(() => { input.className = 'cell-input'; }, 600);
         if (item.comment) {
           commentEl.textContent = item.comment;
         }
