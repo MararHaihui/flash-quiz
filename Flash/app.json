@@ -17,14 +17,10 @@ document.getElementById('panelThemeBtn').addEventListener('click', toggleTheme);
 function openPanel() {
   document.getElementById('panelOverlay').style.display = 'block';
   document.getElementById('sidePanel').classList.add('open');
-  document.getElementById('menuBtn').classList.add('hidden');
-  document.getElementById('panelCloseBtn').classList.add('visible');
 }
 function closePanel() {
   document.getElementById('panelOverlay').style.display = 'none';
   document.getElementById('sidePanel').classList.remove('open');
-  document.getElementById('menuBtn').classList.remove('hidden');
-  document.getElementById('panelCloseBtn').classList.remove('visible');
 }
 document.getElementById('menuBtn').addEventListener('click', () => {
   const panel = document.getElementById('sidePanel');
@@ -36,7 +32,9 @@ document.getElementById('panelOverlay').addEventListener('click', closePanel);
 
 // ─── Title → back to select ───
 document.getElementById('siteHeader').addEventListener('click', () => {
+  exitDeleteMode();
   showScreen('select');
+  buildSelect();
 });
 
 let DATA = [];
@@ -48,6 +46,7 @@ let done = new Set();
 let wrongCount = {};
 let editingIndex = -1;
 let peekVisible = {};
+let deleteMode = null; // null | 'card_from_group' | 'card_from_data' | 'group'
 
 function getChars(item) {
   return [item.char || (item.chars && item.chars[0]) || ''];
@@ -68,6 +67,25 @@ function load() {
   DATA.push(...customItems);
   buildSelect();
   buildBgAnim();
+}
+
+// ─── Delete Mode ───
+function exitDeleteMode() {
+  deleteMode = null;
+  document.getElementById('selectTitle').textContent = 'Choose what to practice:';
+}
+
+function enterDeleteMode(mode) {
+  closePanel();
+  deleteMode = mode;
+  const titles = {
+    'card_from_group': 'Delete a Card — hover & click to delete',
+    'card_from_data': 'Delete a Card (confirm) — hover & click',
+    'group': 'Delete a Group — hover & click'
+  };
+  document.getElementById('selectTitle').textContent = titles[mode] || '';
+  showScreen('select');
+  buildSelect();
 }
 
 // ─── Modal ───
@@ -167,24 +185,92 @@ function closeAddModal() {
   editingIndex = -1;
 }
 
+// ─── Create Group Modal ───
+function openCreateGroupModal() {
+  document.getElementById('modalOverlay').style.display = 'block';
+  document.getElementById('createGroupForm').style.display = 'block';
+  document.getElementById('cgName').value = '';
+  document.getElementById('cgName').focus();
+}
+function closeCreateGroupModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+  document.getElementById('createGroupForm').style.display = 'none';
+}
+
+document.getElementById('cgAddBtn').addEventListener('click', () => {
+  const name = document.getElementById('cgName').value.trim();
+  if (!name) { alert('Enter a group name.'); return; }
+  if (getGroupNames().includes(name)) { alert('Group "' + name + '" already exists.'); return; }
+  closeCreateGroupModal();
+  buildSelect();
+});
+document.getElementById('cgCancelBtn').addEventListener('click', closeCreateGroupModal);
+
+// ─── Delete Group Dialog ───
+let dgTargetGroup = null;
+
+function openDeleteGroupDialog(groupName) {
+  dgTargetGroup = groupName;
+  const indices = getGroupIndices(groupName);
+  document.getElementById('dgDialogTitle').textContent = 'Delete Group';
+  document.getElementById('dgDialogText').textContent = `Are you sure you want to delete "${groupName}" and all its contents? (${indices.length} items)`;
+  document.getElementById('modalOverlay').style.display = 'block';
+  document.getElementById('deleteGroupDialog').style.display = 'block';
+}
+function closeDeleteGroupDialog() {
+  document.getElementById('modalOverlay').style.display = 'none';
+  document.getElementById('deleteGroupDialog').style.display = 'none';
+  dgTargetGroup = null;
+}
+
+document.getElementById('dgCancelBtn').addEventListener('click', closeDeleteGroupDialog);
+document.getElementById('dgGroupOnlyBtn').addEventListener('click', () => {
+  if (!dgTargetGroup) return;
+  DATA.forEach(item => {
+    if (item.groups && item.groups.includes(dgTargetGroup)) {
+      item.groups = item.groups.filter(g => g !== dgTargetGroup);
+      if (item.groups.length === 0) item.groups = ['other'];
+    }
+  });
+  saveCustomItems();
+  closeDeleteGroupDialog();
+  buildSelect();
+});
+document.getElementById('dgDeleteAllBtn').addEventListener('click', () => {
+  if (!dgTargetGroup) return;
+  const indices = getGroupIndices(dgTargetGroup);
+  for (let i = indices.length - 1; i >= 0; i--) {
+    DATA.splice(indices[i], 1);
+  }
+  saveCustomItems();
+  closeDeleteGroupDialog();
+  buildSelect();
+});
+
+// ─── Panel Buttons ───
 document.getElementById('createCardBtn').addEventListener('click', () => {
   closePanel();
   openAddModal(-1);
 });
 document.getElementById('createGroupBtn').addEventListener('click', () => {
   closePanel();
-  // TODO: group creation logic
+  openCreateGroupModal();
 });
-document.getElementById('deleteCardBtn').addEventListener('click', () => {
-  closePanel();
-  // TODO: card deletion logic
+document.getElementById('deleteCardGroupBtn').addEventListener('click', () => {
+  enterDeleteMode('card_from_group');
+});
+document.getElementById('deleteCardDataBtn').addEventListener('click', () => {
+  enterDeleteMode('card_from_data');
 });
 document.getElementById('deleteGroupBtn').addEventListener('click', () => {
-  closePanel();
-  // TODO: group deletion logic
+  enterDeleteMode('group');
 });
 
-document.getElementById('modalOverlay').addEventListener('click', closeAddModal);
+document.getElementById('modalOverlay').addEventListener('click', () => {
+  closeAddModal();
+  closeCreateGroupModal();
+  closeDeleteGroupDialog();
+});
 document.getElementById('qaCancelBtn').addEventListener('click', closeAddModal);
 
 document.getElementById('qaSaveBtn').addEventListener('click', () => {
@@ -210,18 +296,10 @@ document.getElementById('qaSaveBtn').addEventListener('click', () => {
 
   if (editingIndex >= 0) {
     DATA[editingIndex] = item;
-    const ciIdx = customItems.findIndex(ci => ci === DATA[editingIndex]);
-    if (ciIdx >= 0) customItems[ciIdx] = item;
-    else {
-      const origIdx = editingIndex - customItems.length;
-      if (origIdx >= 0 && origIdx < customItems.length) {
-        customItems[origIdx] = item;
-      }
-    }
-    localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+    syncCustomItems();
   } else {
     customItems.push(item);
-    localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+    saveCustomItems();
     DATA.push(item);
   }
 
@@ -237,11 +315,21 @@ document.getElementById('qaDeleteBtn').addEventListener('click', () => {
   DATA.splice(editingIndex, 1);
   const ciIdx = customItems.indexOf(item);
   if (ciIdx >= 0) customItems.splice(ciIdx, 1);
-  localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+  saveCustomItems();
 
   closeAddModal();
   buildSelect();
 });
+
+function saveCustomItems() {
+  localStorage.setItem('quiz_custom_items', JSON.stringify(customItems));
+}
+
+function syncCustomItems() {
+  const origCount = DATA.length - customItems.length;
+  customItems = DATA.slice(origCount).map(item => ({ ...item }));
+  saveCustomItems();
+}
 
 // ─── Save / Import ───
 document.getElementById('downloadBtn').addEventListener('click', () => {
@@ -275,7 +363,7 @@ document.getElementById('importFileInput').addEventListener('change', (e) => {
       if (!Array.isArray(parsed)) throw new Error('Not an array');
       DATA = parsed;
       customItems = [];
-      localStorage.setItem('quiz_custom_items', '[]');
+      saveCustomItems();
       buildSelect();
       buildBgAnim();
       alert('Imported ' + parsed.length + ' items.');
@@ -291,7 +379,7 @@ document.getElementById('importFileInput').addEventListener('change', (e) => {
 function buildSelect() {
   const container = document.getElementById('listSections');
   container.innerHTML = '';
-  selected.clear();
+  if (!deleteMode) selected.clear();
 
   const groupNames = getGroupNames();
 
@@ -301,6 +389,29 @@ function buildSelect() {
     box.className = 'list-box';
     box.id = 'box-' + gName;
 
+    // ── Delete Group mode: hover/click on group box ──
+    if (deleteMode === 'group') {
+      box.addEventListener('mouseenter', () => box.classList.add('delete-hover'));
+      box.addEventListener('mouseleave', () => box.classList.remove('delete-hover'));
+      box.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeleteGroupDialog(gName);
+      });
+      const header = document.createElement('div');
+      header.className = 'list-box-header';
+      header.innerHTML = `
+        <span class="list-name">${gName}</span>
+        <div class="header-bottom">
+          <span class="list-count">${indices.length} items</span>
+          <span class="chevron">▼</span>
+        </div>
+      `;
+      box.appendChild(header);
+      container.appendChild(box);
+      return;
+    }
+
+    // ── Normal / Delete Card mode ──
     const header = document.createElement('div');
     header.className = 'list-box-header';
     header.innerHTML = `
@@ -329,6 +440,29 @@ function buildSelect() {
       cell.id = 'sel-' + i;
       cell.innerHTML = `${getChars(DATA[i])[0]}<div class="cell-reading">${getReadings(DATA[i]).join(' / ')}</div>`;
 
+      // ── Delete Card mode ──
+      if (deleteMode === 'card_from_group' || deleteMode === 'card_from_data') {
+        cell.addEventListener('mouseenter', () => cell.classList.add('delete-hover'));
+        cell.addEventListener('mouseleave', () => cell.classList.remove('delete-hover'));
+        cell.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (deleteMode === 'card_from_group') {
+            DATA.splice(i, 1);
+            syncCustomItems();
+            buildSelect();
+          } else {
+            if (confirm('Are you sure?')) {
+              DATA.splice(i, 1);
+              syncCustomItems();
+              buildSelect();
+            }
+          }
+        });
+        grid.appendChild(cell);
+        return;
+      }
+
+      // ── Normal mode ──
       let pressTimer = null;
       let isLongPress = false;
 
@@ -416,6 +550,7 @@ document.getElementById('selectAllBtn').addEventListener('click', () => {
 
 // ─── Start ───
 document.getElementById('startBtn').addEventListener('click', () => {
+  if (deleteMode) { exitDeleteMode(); return; }
   if (selected.size === 0) DATA.forEach((_, i) => selected.add(i));
   quizList = [...selected].sort(() => Math.random() - 0.5);
   activeIdx = 0;
@@ -604,7 +739,7 @@ document.getElementById('newRoundBtn').addEventListener('click', () => {
   focusFirstInput();
 });
 
-document.getElementById('backSelectBtn').addEventListener('click', () => { showScreen('select'); });
+document.getElementById('backSelectBtn').addEventListener('click', () => { showScreen('select'); buildSelect(); });
 
 document.getElementById('finishBtn').addEventListener('click', () => {
   const remaining = quizList.length - done.size;
