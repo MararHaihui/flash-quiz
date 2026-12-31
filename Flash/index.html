@@ -11,16 +11,19 @@
 <div id="bgAnim"></div>
 <div id="panelOverlay"></div>
 <div id="sidePanel">
-  <button id="panelCloseBtn" title="Close">☰</button>
+  <button id="panelCloseBtn" title="Close">←</button>
   <div class="panel-title">Menu</div>
   <div class="theme-row">
     <span>Theme</span>
     <button class="theme-toggle-inline" id="panelThemeBtn">Dark</button>
   </div>
   <div class="panel-divider"></div>
-  <button class="btn btn-lightblue" id="createCardBtn">+ Create New Card</button>
+  <button class="btn btn-lightblue" id="createCardBtn">+ Create a Card</button>
   <button class="btn btn-secondary" id="createGroupBtn">+ Create a Group</button>
-  <button class="btn btn-secondary" id="deleteCardBtn">− Delete a Card</button>
+  <div class="panel-split-row">
+    <button class="btn btn-secondary" id="deleteCardGroupBtn">From Group</button>
+    <button class="btn btn-secondary" id="deleteCardDataBtn">From Data</button>
+  </div>
   <button class="btn btn-secondary" id="deleteGroupBtn">− Delete a Group</button>
   <div class="panel-divider"></div>
   <button class="btn btn-secondary" id="downloadBtn">Save Data</button>
@@ -34,7 +37,7 @@
 <button id="menuBtn" title="Menu">☰</button>
 
 <div id="selectScreen">
-  <h2>Choose what to practice:</h2>
+  <h2 id="selectTitle">Choose what to practice:</h2>
   <div id="listSections"></div>
   <div class="btn-row">
     <button class="btn btn-secondary" id="selectAllBtn">Select All</button>
@@ -85,6 +88,26 @@
     <button class="btn btn-secondary" id="qaCancelBtn">Cancel</button>
   </div>
   <button class="btn btn-danger" id="qaDeleteBtn" style="display:none; width:100%; margin-top:10px;">Delete</button>
+</div>
+
+<div id="createGroupForm" style="display:none">
+  <h3>Create a Group</h3>
+  <label>Group Name</label>
+  <input type="text" id="cgName" placeholder="e.g. Genesis">
+  <div class="form-actions" style="justify-content:flex-end">
+    <button class="btn btn-primary" id="cgAddBtn">Add</button>
+    <button class="btn btn-secondary" id="cgCancelBtn">Cancel</button>
+  </div>
+</div>
+
+<div id="deleteGroupDialog" style="display:none">
+  <h3 id="dgDialogTitle">Delete Group</h3>
+  <p id="dgDialogText" style="margin:12px 0 20px; color:var(--text-muted); font-size:.95rem;"></p>
+  <div class="form-actions" style="justify-content:flex-end; flex-wrap:wrap;">
+    <button class="btn btn-secondary" id="dgCancelBtn">N</button>
+    <button class="btn btn-secondary" id="dgGroupOnlyBtn">Just the Group</button>
+    <button class="btn btn-danger" id="dgDeleteAllBtn">Y</button>
+  </div>
 </div>
 
 <script src="data.json"></script>
