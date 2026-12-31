@@ -157,7 +157,10 @@ function closeAddModal() {
   editingIndex = -1;
 }
 
-document.getElementById('quickAddBtn').addEventListener('click', () => openAddModal(-1));
+document.getElementById('quickAddBtn').addEventListener('click', () => {
+  closePanel();
+  openAddModal(-1);
+});
 document.getElementById('modalOverlay').addEventListener('click', closeAddModal);
 document.getElementById('qaCancelBtn').addEventListener('click', closeAddModal);
 
@@ -504,16 +507,32 @@ function buildGrid() {
     });
 
     // Double-click to peek
-    cell.querySelector('.cell-char').addEventListener('dblclick', () => {
-      if (done.has(i)) return;
-      if (peekVisible[i]) {
-        document.getElementById('peek-' + i).textContent = '';
-        peekVisible[i] = false;
-      } else {
-        document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
-        peekVisible[i] = true;
+  cell.querySelector('.cell-char').addEventListener('click', () => {
+  if (done.has(i)) return;
+
+  if (activeIdx !== i) {
+    // First click: select this cell
+    activeIdx = i;
+    quizList.forEach((_, j) => {
+      if (j !== i) {
+        const p = document.getElementById('peek-' + j);
+        if (p) p.textContent = '';
+        peekVisible[j] = false;
       }
     });
+    highlight();
+    updateStatus();
+  } else {
+    // Second click on same cell: toggle peek
+    if (peekVisible[i]) {
+      document.getElementById('peek-' + i).textContent = '';
+      peekVisible[i] = false;
+    } else {
+      document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
+      peekVisible[i] = true;
+    }
+  }
+});   
 
     grid.appendChild(cell);
   });
