@@ -17,17 +17,27 @@ document.getElementById('panelThemeBtn').addEventListener('click', toggleTheme);
 function openPanel() {
   document.getElementById('panelOverlay').style.display = 'block';
   document.getElementById('sidePanel').classList.add('open');
+  document.getElementById('menuBtn').classList.add('hidden');
+  document.getElementById('panelCloseBtn').classList.add('visible');
 }
 function closePanel() {
   document.getElementById('panelOverlay').style.display = 'none';
   document.getElementById('sidePanel').classList.remove('open');
+  document.getElementById('menuBtn').classList.remove('hidden');
+  document.getElementById('panelCloseBtn').classList.remove('visible');
 }
 document.getElementById('menuBtn').addEventListener('click', () => {
   const panel = document.getElementById('sidePanel');
   if (panel.classList.contains('open')) closePanel();
   else openPanel();
 });
-document.getElementById('panelOverlay').addEventListener('click', closePanel);   
+document.getElementById('panelCloseBtn').addEventListener('click', closePanel);
+document.getElementById('panelOverlay').addEventListener('click', closePanel);
+
+// ─── Title → back to select ───
+document.getElementById('siteHeader').addEventListener('click', () => {
+  showScreen('select');
+});
 
 let DATA = [];
 let customItems = [];
@@ -157,10 +167,23 @@ function closeAddModal() {
   editingIndex = -1;
 }
 
-document.getElementById('quickAddBtn').addEventListener('click', () => {
+document.getElementById('createCardBtn').addEventListener('click', () => {
   closePanel();
   openAddModal(-1);
 });
+document.getElementById('createGroupBtn').addEventListener('click', () => {
+  closePanel();
+  // TODO: group creation logic
+});
+document.getElementById('deleteCardBtn').addEventListener('click', () => {
+  closePanel();
+  // TODO: card deletion logic
+});
+document.getElementById('deleteGroupBtn').addEventListener('click', () => {
+  closePanel();
+  // TODO: group deletion logic
+});
+
 document.getElementById('modalOverlay').addEventListener('click', closeAddModal);
 document.getElementById('qaCancelBtn').addEventListener('click', closeAddModal);
 
@@ -378,6 +401,9 @@ function updateSelectVisuals() {
     const allOn = indices.length > 0 && indices.every(i => selected.has(i));
     btn.classList.toggle('all-on', allOn);
     btn.textContent = allOn ? '✓' : 'All';
+
+    const box = document.getElementById('box-' + gName);
+    if (box) box.classList.toggle('all-selected', allOn);
   });
 }
 
@@ -443,7 +469,6 @@ function buildGrid() {
     input.addEventListener('click', () => {
       if (done.has(i)) return;
       activeIdx = i;
-      // Hide other peeks
       quizList.forEach((_, j) => {
         if (j !== i) {
           const p = document.getElementById('peek-' + j);
@@ -456,7 +481,6 @@ function buildGrid() {
     });
 
     input.addEventListener('keydown', (e) => {
-      // Hide peek on first typed char
       if (e.key.length === 1 && peekVisible[i]) {
         document.getElementById('peek-' + i).textContent = '';
         peekVisible[i] = false;
@@ -499,40 +523,39 @@ function buildGrid() {
         wrongCount[i] = (wrongCount[i] || 0) + 1;
         input.className = 'cell-input wrong';
         input.value = '';
-        setTimeout(() => { input.className = 'cell-input'; }, 600);
         if (item.comment) {
           commentEl.textContent = item.comment;
         }
+        setTimeout(() => { input.className = 'cell-input'; }, 600);
         input.focus();
       }
     });
 
-    // Double-click to peek
-cell.addEventListener('click', (e) => {
-  if (e.target.classList.contains('cell-input')) return;
-  if (done.has(i)) return;
+    cell.addEventListener('click', (e) => {
+      if (e.target.classList.contains('cell-input')) return;
+      if (done.has(i)) return;
 
-  if (activeIdx !== i) {
-    activeIdx = i;
-    quizList.forEach((_, j) => {
-      if (j !== i) {
-        const p = document.getElementById('peek-' + j);
-        if (p) p.textContent = '';
-        peekVisible[j] = false;
+      if (activeIdx !== i) {
+        activeIdx = i;
+        quizList.forEach((_, j) => {
+          if (j !== i) {
+            const p = document.getElementById('peek-' + j);
+            if (p) p.textContent = '';
+            peekVisible[j] = false;
+          }
+        });
+        highlight();
+        updateStatus();
+      } else {
+        if (peekVisible[i]) {
+          document.getElementById('peek-' + i).textContent = '';
+          peekVisible[i] = false;
+        } else {
+          document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
+          peekVisible[i] = true;
+        }
       }
     });
-    highlight();
-    updateStatus();
-  } else {
-    if (peekVisible[i]) {
-      document.getElementById('peek-' + i).textContent = '';
-      peekVisible[i] = false;
-    } else {
-      document.getElementById('peek-' + i).textContent = getReadings(item).join(' / ');
-      peekVisible[i] = true;
-    }
-  }
-});    
 
     grid.appendChild(cell);
   });
@@ -631,12 +654,10 @@ function buildBgAnim() {
       row.offset += row.speed;
       if (row.offset >= CHAR_W) {
         row.offset -= CHAR_W;
-        // Shift textContent left, no DOM manipulation
         for (let i = 0; i < row.spans.length - 1; i++) {
           row.spans[i].textContent = row.spans[i + 1].textContent;
           row.spans[i].classList.toggle('blue', row.spans[i + 1].classList.contains('blue'));
         }
-        // Last span gets new random char
         const last = row.spans[row.spans.length - 1];
         last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
         last.classList.toggle('blue', Math.random() < 0.05);
