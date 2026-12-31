@@ -59,7 +59,7 @@
 }
 
 [data-theme="dark"] .select-cell.on {
-  background: #0d2137;
+  background: #1a3a5c;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -277,7 +277,7 @@ body {
   line-height: 1.2;
 }
 .select-cell:hover { border-color: var(--accent); }
-.select-cell.on { border-color: var(--accent); background: #cde4f8; }
+.select-cell.on { border-color: var(--accent); background: #b8d8f5; }   
 .select-cell .cell-reading { font-size: .7rem; color: var(--text-faint); margin-top: 3px; }
 
 .btn-row { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
