@@ -110,28 +110,22 @@ body {
   align-items: center;
   justify-content: center;
   transition: background .3s, border-color .3s;
-  z-index: 200;
+  z-index: 155;
 }
 #menuBtn:hover { border-color: var(--accent); }
-#menuBtn.hidden { display: none; }
 
 #panelCloseBtn {
   position: absolute;
-  top: 14px; right: 14px;
-  width: 40px; height: 40px;
-  border-radius: 50%;
-  border: 2px solid var(--border);
-  background: var(--bg-cell);
-  font-size: 1.2rem;
+  top: 14px; left: 14px;
+  background: none;
+  border: none;
+  font-size: 1.4rem;
   cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
   color: var(--text);
-  transition: border-color .15s;
+  padding: 4px 8px;
+  transition: color .15s;
 }
-#panelCloseBtn:hover { border-color: var(--accent); }
-#panelCloseBtn.visible { display: flex; }
+#panelCloseBtn:hover { color: var(--accent); }
 
 #panelOverlay {
   display: none;
@@ -149,7 +143,7 @@ body {
   border-left: 2px solid var(--border);
   box-shadow: -4px 0 20px var(--shadow);
   z-index: 160;
-  padding: 70px 20px 20px;
+  padding: 50px 20px 20px;
   transform: translateX(100%);
   transition: transform .3s ease;
   display: flex;
@@ -166,8 +160,11 @@ body {
 #sidePanel .btn { width: 100%; text-align: left; }
 #sidePanel .panel-divider {
   height: 1px;
-  background: var(--border);
+  background: #fff;
   margin: 8px 0;
+}
+[data-theme="light"] #sidePanel .panel-divider {
+  background: #bbb;
 }
 #sidePanel .theme-row {
   display: flex;
@@ -191,6 +188,16 @@ body {
 }
 #sidePanel .theme-row .theme-toggle-inline:hover {
   border-color: var(--accent);
+}
+#sidePanel .panel-split-row {
+  display: flex;
+  gap: 8px;
+}
+#sidePanel .panel-split-row .btn {
+  flex: 1;
+  padding: 10px 8px;
+  font-size: .85rem;
+  text-align: center;
 }
 
 #selectScreen { width: 100%; max-width: 960px; }
@@ -217,6 +224,10 @@ body {
 .list-box.all-selected {
   background: #b8d8f5;
   border-color: var(--accent);
+}
+.list-box.delete-hover {
+  border-color: var(--red);
+  animation: shake .3s infinite;
 }
 
 .list-box-header {
@@ -307,6 +318,16 @@ body {
 .select-cell:hover { border-color: var(--accent); }
 .select-cell.on { border-color: var(--accent); background: #b8d8f5; }
 .select-cell .cell-reading { font-size: .7rem; color: var(--text-faint); margin-top: 3px; }
+.select-cell.delete-hover {
+  border-color: var(--red);
+  animation: shake .3s infinite;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
 
 .btn-row { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .btn {
@@ -332,7 +353,7 @@ body {
   z-index: 100;
 }
 
-#quickAddForm {
+#quickAddForm, #createGroupForm, #deleteGroupDialog {
   display: none;
   position: fixed;
   top: 50%; left: 50%;
@@ -345,9 +366,14 @@ body {
   z-index: 101;
   box-shadow: 0 8px 32px var(--modal-shadow);
 }
-#quickAddForm h3 { font-size: 1.3rem; margin-bottom: 16px; color: var(--amber); }
-#quickAddForm label { font-size: .9rem; font-weight: 600; display: block; margin-bottom: 5px; margin-top: 14px; color: var(--text-muted); }
-#quickAddForm input, #quickAddForm select, #quickAddForm textarea {
+#quickAddForm h3, #createGroupForm h3, #deleteGroupDialog h3 {
+  font-size: 1.3rem; margin-bottom: 16px; color: var(--amber);
+}
+#quickAddForm label, #createGroupForm label {
+  font-size: .9rem; font-weight: 600; display: block; margin-bottom: 5px; margin-top: 14px; color: var(--text-muted);
+}
+#quickAddForm input, #quickAddForm select, #quickAddForm textarea,
+#createGroupForm input {
   width: 100%;
   padding: 10px 12px; font-size: 1rem;
   border: 2px solid var(--border); border-radius: 8px; outline: none;
@@ -355,12 +381,15 @@ body {
   resize: vertical;
   max-height: 120px;
 }
-#quickAddForm input:focus, #quickAddForm select:focus, #quickAddForm textarea:focus {
+#quickAddForm input:focus, #quickAddForm select:focus, #quickAddForm textarea:focus,
+#createGroupForm input:focus {
   border-color: var(--accent);
 }
 #quickAddForm .form-row { display: flex; gap: 12px; }
 #quickAddForm .form-row > div { flex: 1; }
-#quickAddForm .form-actions { margin-top: 22px; display: flex; gap: 12px; }
+#quickAddForm .form-actions, #createGroupForm .form-actions, #deleteGroupDialog .form-actions {
+  margin-top: 22px; display: flex; gap: 12px;
+}
 
 .tag-box {
   display: flex;
@@ -383,7 +412,7 @@ body {
   color: var(--red);
 }
 
-/* ── Quiz Grid with per-card inputs ── */
+/* ── Quiz Grid ── */
 #grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -523,10 +552,10 @@ body {
   .cell .cell-input { font-size: .9rem; padding: 6px 8px; }
   #scoreScreen { max-width: 100%; padding: 24px; }
   #scoreBig { font-size: 2.8rem; }
-  #quickAddForm { width: 95vw; padding: 20px; }
+  #quickAddForm, #createGroupForm, #deleteGroupDialog { width: 95vw; padding: 20px; }
   #bgAnim .bg-row { font-size: 16vh; }
   #bgAnim .bg-row span { width: 120px; }
   #menuBtn { width: 40px; height: 40px; font-size: 1.2rem; top: 10px; right: 10px; }
-  #panelCloseBtn { width: 34px; height: 34px; font-size: 1rem; top: 10px; right: 10px; }
-  #sidePanel { width: 240px; padding: 60px 16px 16px; }
+  #panelCloseBtn { font-size: 1.2rem; top: 10px; left: 10px; }
+  #sidePanel { width: 240px; padding: 44px 16px 16px; }
 }   
