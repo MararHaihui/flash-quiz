@@ -19,12 +19,15 @@
   </div>
   <div class="panel-divider"></div>
   <button class="btn btn-lightblue" id="createCardBtn">+ Create a Card</button>
-  <button class="btn btn-secondary" id="createGroupBtn">+ Create a Group</button>
-  <div class="panel-split-row">
-    <button class="btn btn-secondary" id="deleteCardGroupBtn">From Group</button>
-    <button class="btn btn-secondary" id="deleteCardDataBtn">From Data</button>
+  <button class="btn btn-lightblue" id="createGroupBtn">+ Create a Group</button>
+  <div id="deleteCardContainer">
+    <button class="btn btn-lightred" id="deleteCardBtn">− Delete a Card</button>
+    <div class="panel-split-row" id="deleteCardSplit" style="display:none">
+      <button class="btn btn-lightred" id="deleteCardGroupBtn">From Group</button>
+      <button class="btn btn-hotred" id="deleteCardDataBtn">From Data</button>
+    </div>
   </div>
-  <button class="btn btn-secondary" id="deleteGroupBtn">− Delete a Group</button>
+  <button class="btn btn-lightred" id="deleteGroupBtn">− Delete a Group</button>
   <div class="panel-divider"></div>
   <button class="btn btn-secondary" id="downloadBtn">Save Data</button>
   <button class="btn btn-secondary" id="importBtn">Import Data</button>
@@ -35,6 +38,11 @@
 </div>
 
 <button id="menuBtn" title="Menu">☰</button>
+
+<div id="cancelDeleteCard" style="display:none">
+  <span>Cancel Delete</span>
+  <strong>✕</strong>
+</div>
 
 <div id="selectScreen">
   <h2 id="selectTitle">Choose what to practice:</h2>
