@@ -200,6 +200,37 @@ body {
   text-align: center;
 }
 
+#deleteCardContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#cancelDeleteCard {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  background: var(--red);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 12px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  font-size: .95rem;
+  font-weight: 600;
+  cursor: pointer;
+  z-index: 200;
+  box-shadow: 0 4px 16px rgba(244,67,54,.4);
+  transition: background .15s, transform .15s;
+}
+#cancelDeleteCard:hover {
+  background: #d32f2f;
+  transform: scale(1.05);
+}
+#cancelDeleteCard strong {
+  font-size: 1.2rem;
+}
+
 #selectScreen { width: 100%; max-width: 960px; }
 #selectScreen h2 { font-size: 1.3rem; margin-bottom: 20px; color: var(--text-muted); }
 
@@ -227,7 +258,7 @@ body {
 }
 .list-box.delete-hover {
   border-color: var(--red);
-  animation: shake .3s infinite;
+  animation: shake .4s infinite;
 }
 
 .list-box-header {
@@ -320,13 +351,13 @@ body {
 .select-cell .cell-reading { font-size: .7rem; color: var(--text-faint); margin-top: 3px; }
 .select-cell.delete-hover {
   border-color: var(--red);
-  animation: shake .3s infinite;
+  animation: shake .4s infinite;
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-3px); }
-  75% { transform: translateX(3px); }
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(4deg); }
 }
 
 .btn-row { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -340,6 +371,10 @@ body {
 .btn-secondary:hover { background: var(--btn-sec-hover); }
 .btn-lightblue { background: #a8d4f5; color: #1a3a5c; }
 .btn-lightblue:hover { background: #8ac4f0; }
+.btn-lightred { background: #f5b8b8; color: #5c1a1a; }
+.btn-lightred:hover { background: #f0a0a0; }
+.btn-hotred { background: #e04040; color: #fff; }
+.btn-hotred:hover { background: #c03030; }
 .btn-danger { background: var(--red); color: #fff; }
 .btn-danger:hover { background: #d32f2f; }
 
@@ -360,14 +395,19 @@ body {
   transform: translate(-50%, -50%);
   width: 420px; max-width: 92vw;
   background: var(--bg-card);
-  border: 2px solid var(--amber);
   border-radius: 14px;
   padding: 28px;
   z-index: 101;
   box-shadow: 0 8px 32px var(--modal-shadow);
 }
-#quickAddForm h3, #createGroupForm h3, #deleteGroupDialog h3 {
-  font-size: 1.3rem; margin-bottom: 16px; color: var(--amber);
+#quickAddForm { border: 2px solid var(--accent); }
+#createGroupForm { border: 2px solid var(--accent); }
+#deleteGroupDialog { border: 2px solid var(--red); }
+#quickAddForm h3, #createGroupForm h3 {
+  font-size: 1.3rem; margin-bottom: 16px; color: var(--accent);
+}
+#deleteGroupDialog h3 {
+  font-size: 1.3rem; margin-bottom: 16px; color: var(--red);
 }
 #quickAddForm label, #createGroupForm label {
   font-size: .9rem; font-weight: 600; display: block; margin-bottom: 5px; margin-top: 14px; color: var(--text-muted);
@@ -558,4 +598,5 @@ body {
   #menuBtn { width: 40px; height: 40px; font-size: 1.2rem; top: 10px; right: 10px; }
   #panelCloseBtn { font-size: 1.2rem; top: 10px; left: 10px; }
   #sidePanel { width: 240px; padding: 44px 16px 16px; }
+  #cancelDeleteCard { bottom: 12px; right: 12px; padding: 10px 14px; font-size: .85rem; }
 }   
