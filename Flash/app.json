@@ -507,11 +507,11 @@ function buildGrid() {
     });
 
     // Double-click to peek
-  cell.querySelector('.cell-char').addEventListener('click', () => {
+cell.addEventListener('click', (e) => {
+  if (e.target.classList.contains('cell-input')) return;
   if (done.has(i)) return;
 
   if (activeIdx !== i) {
-    // First click: select this cell
     activeIdx = i;
     quizList.forEach((_, j) => {
       if (j !== i) {
@@ -523,7 +523,6 @@ function buildGrid() {
     highlight();
     updateStatus();
   } else {
-    // Second click on same cell: toggle peek
     if (peekVisible[i]) {
       document.getElementById('peek-' + i).textContent = '';
       peekVisible[i] = false;
@@ -532,7 +531,7 @@ function buildGrid() {
       peekVisible[i] = true;
     }
   }
-});   
+});    
 
     grid.appendChild(cell);
   });
