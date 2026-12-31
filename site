@@ -1,0 +1,6 @@
+git init
+git add .
+git commit -m "Flash quiz"
+git branch -M main
+git remote add origin https://github.com/MararHaihui/flash-quiz.git
+git push -u origin main
