@@ -801,7 +801,11 @@ function showScreen(name) {
 }
 
 // ─── Background Animation ───
+let bgAnimId = null;
+
 function buildBgAnim() {
+  if (bgAnimId) cancelAnimationFrame(bgAnimId);
+
   const container = document.getElementById('bgAnim');
   container.innerHTML = '';
   const charPool = DATA.map(item => getChars(item)[0]).filter(Boolean);
@@ -815,7 +819,7 @@ function buildBgAnim() {
   for (let r = 0; r < 7; r++) {
     const el = document.createElement('div');
     el.className = 'bg-row';
-    el.style.top = (r * 20) + 'vh';
+    el.style.top = (r * 20) + '%';
 
     const spans = [];
     for (let c = 0; c < count; c++) {
@@ -844,9 +848,9 @@ function buildBgAnim() {
       }
       row.el.style.transform = 'translateX(' + (-row.offset) + 'px)';
     });
-    requestAnimationFrame(tick);
+    bgAnimId = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
-}
+  bgAnimId = requestAnimationFrame(tick);
+}   
 
 load();   
