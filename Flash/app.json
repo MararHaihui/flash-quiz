@@ -101,7 +101,7 @@ function enterDeleteMode(mode) {
   document.getElementById('selectTitle').textContent = titles[mode] || '';
   showScreen('select');
   buildSelect();
-  showCancelDelete();
+  showte();
 }
 
 // ─── Delete Card Button Split ───
@@ -815,7 +815,7 @@ function buildBgAnim() {
   for (let r = 0; r < 7; r++) {
     const el = document.createElement('div');
     el.className = 'bg-row';
-    el.style.top = (r * 20) + '%';
+    el.style.top = (r * 20) + 'vh';
 
     const spans = [];
     for (let c = 0; c < count; c++) {
