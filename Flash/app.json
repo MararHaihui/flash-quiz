@@ -46,7 +46,7 @@ let done = new Set();
 let wrongCount = {};
 let editingIndex = -1;
 let peekVisible = {};
-let deleteMode = null; // null | 'card_from_group' | 'card_from_data' | 'group'
+let deleteMode = null;
 
 function getChars(item) {
   return [item.char || (item.chars && item.chars[0]) || ''];
@@ -54,7 +54,8 @@ function getChars(item) {
 
 function getReadings(item) {
   if (item.readings) return item.readings;
-  return [item.reading];
+  if (item.reading) return [item.reading];
+  return [];
 }
 
 function load() {
@@ -70,9 +71,23 @@ function load() {
 }
 
 // ─── Delete Mode ───
+function showCancelDelete() {
+  document.getElementById('cancelDeleteCard').style.display = 'flex';
+}
+function hideCancelDelete() {
+  document.getElementById('cancelDeleteCard').style.display = 'none';
+}
+
+document.getElementById('cancelDeleteCard').addEventListener('click', () => {
+  exitDeleteMode();
+});
+
 function exitDeleteMode() {
   deleteMode = null;
+  hideCancelDelete();
   document.getElementById('selectTitle').textContent = 'Choose what to practice:';
+  showScreen('select');
+  buildSelect();
 }
 
 function enterDeleteMode(mode) {
@@ -86,7 +101,35 @@ function enterDeleteMode(mode) {
   document.getElementById('selectTitle').textContent = titles[mode] || '';
   showScreen('select');
   buildSelect();
+  showCancelDelete();
 }
+
+// ─── Delete Card Button Split ───
+function collapseDeleteCard() {
+  document.getElementById('deleteCardBtn').style.display = 'block';
+  document.getElementById('deleteCardSplit').style.display = 'none';
+}
+function expandDeleteCard() {
+  document.getElementById('deleteCardBtn').style.display = 'none';
+  document.getElementById('deleteCardSplit').style.display = 'flex';
+}
+
+document.getElementById('deleteCardBtn').addEventListener('click', () => {
+  const split = document.getElementById('deleteCardSplit');
+  if (split.style.display === 'none') {
+    expandDeleteCard();
+  } else {
+    collapseDeleteCard();
+  }
+});
+document.getElementById('deleteCardGroupBtn').addEventListener('click', () => {
+  collapseDeleteCard();
+  enterDeleteMode('card_from_group');
+});
+document.getElementById('deleteCardDataBtn').addEventListener('click', () => {
+  collapseDeleteCard();
+  enterDeleteMode('card_from_data');
+});
 
 // ─── Modal ───
 function getGroupNames() {
@@ -256,12 +299,6 @@ document.getElementById('createGroupBtn').addEventListener('click', () => {
   closePanel();
   openCreateGroupModal();
 });
-document.getElementById('deleteCardGroupBtn').addEventListener('click', () => {
-  enterDeleteMode('card_from_group');
-});
-document.getElementById('deleteCardDataBtn').addEventListener('click', () => {
-  enterDeleteMode('card_from_data');
-});
 document.getElementById('deleteGroupBtn').addEventListener('click', () => {
   enterDeleteMode('group');
 });
@@ -389,7 +426,7 @@ function buildSelect() {
     box.className = 'list-box';
     box.id = 'box-' + gName;
 
-    // ── Delete Group mode: hover/click on group box ──
+    // ── Delete Group mode ──
     if (deleteMode === 'group') {
       box.addEventListener('mouseenter', () => box.classList.add('delete-hover'));
       box.addEventListener('mouseleave', () => box.classList.remove('delete-hover'));
@@ -679,6 +716,9 @@ function buildGrid() {
             peekVisible[j] = false;
           }
         });
+        const p = document.getElementById('peek-' + i);
+        if (p) p.textContent = '';
+        peekVisible[i] = false;
         highlight();
         updateStatus();
       } else {
@@ -699,19 +739,20 @@ function buildGrid() {
 function highlight() {
   quizList.forEach((_, i) => {
     const cell = document.getElementById('cell-' + i);
-    cell.classList.remove('active');
-    if (!done.has(i) && i === activeIdx) cell.classList.add('active');
+    if (cell) {
+      cell.classList.remove('active');
+      if (!done.has(i) && i === activeIdx) cell.classList.add('active');
+    }
   });
 }
 
 function updateStatus() {
   document.getElementById('statusLabel').textContent =
-    `${done.size}/${quizList.length} done`;
+    done.size + ' / ' + quizList.length + ' done';
 }
 
 // ─── Score ───
 function showScore() {
-  showScreen('score');
   const total = quizList.length;
   const n = 100 / total;
   let score = 0;
@@ -723,11 +764,12 @@ function showScore() {
   });
 
   document.getElementById('scoreBig').textContent = score.toFixed(2) + '%';
-  document.getElementById('scoreDetail').textContent = `${done.size}/${total} items`;
+  document.getElementById('scoreDetail').textContent = done.size + ' / ' + total + ' answered';
+  showScreen('score');
 }
 
 document.getElementById('newRoundBtn').addEventListener('click', () => {
-  quizList.sort(() => Math.random() - 0.5);
+  quizList = [...selected].sort(() => Math.random() - 0.5);
   activeIdx = 0;
   done.clear();
   wrongCount = {};
@@ -739,12 +781,15 @@ document.getElementById('newRoundBtn').addEventListener('click', () => {
   focusFirstInput();
 });
 
-document.getElementById('backSelectBtn').addEventListener('click', () => { showScreen('select'); buildSelect(); });
+document.getElementById('backSelectBtn').addEventListener('click', () => {
+  showScreen('select');
+  buildSelect();
+});
 
 document.getElementById('finishBtn').addEventListener('click', () => {
   const remaining = quizList.length - done.size;
   if (remaining > 0) {
-    if (!confirm(`You have ${remaining} item${remaining > 1 ? 's' : ''} left. Finish anyway?`)) return;
+    if (!confirm('You have ' + remaining + ' item' + (remaining > 1 ? 's' : '') + ' left. Finish anyway?')) return;
   }
   showScore();
 });
@@ -759,12 +804,12 @@ function showScreen(name) {
 function buildBgAnim() {
   const container = document.getElementById('bgAnim');
   container.innerHTML = '';
-  const charPool = DATA.map(item => getChars(item)[0]).join('').split('');
+  const charPool = DATA.map(item => getChars(item)[0]).filter(Boolean);
+  if (charPool.length === 0) return;
 
   const CHAR_W = 180;
   const vw = window.innerWidth;
   const count = Math.ceil(vw / CHAR_W) + 2;
-
   const rows = [];
 
   for (let r = 0; r < 7; r++) {
@@ -797,7 +842,7 @@ function buildBgAnim() {
         last.textContent = charPool[Math.floor(Math.random() * charPool.length)];
         last.classList.toggle('blue', Math.random() < 0.05);
       }
-      row.el.style.transform = `translateX(${-row.offset}px)`;
+      row.el.style.transform = 'translateX(' + (-row.offset) + 'px)';
     });
     requestAnimationFrame(tick);
   }
